@@ -19,6 +19,17 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!--
+        Comando remoto (quick menu doutra app, ex. Digitek Launcher): protectionLevel="signature"
+        — só uma app assinada com o MESMO certificado desta build de Odin Hub pode enviar o
+        broadcast .remote.OdinHubControlReceiver. Se um dia esta app e o launcher deixarem de
+        partilhar o keystore (ex. builds de release separadas), o broadcast passa a ser
+        recusado dos dois lados até alinhar os certificados de novo.
+    -->
+    <permission
+        android:name="com.dfdx047.odinhub.permission.CONTROL"
+        android:protectionLevel="signature" />
+
+    <!--
         AUDITORIA DE SUPERFÍCIE EXPOSTA (componentes com android:exported="true")
 
         Cada componente exportado abaixo tem de o ser, e está protegido:
@@ -32,6 +43,11 @@
                                             "protected broadcasts" — só o sistema as pode emitir —
                                             e o onReceive valida na mesma intent.action antes de
                                             fazer seja o que for.
+          * .remote.OdinHubControlReceiver — exportada de propósito para um launcher externo
+                                            (ex. Digitek Launcher) poder pedir uma ação do quick
+                                            menu (toggle overlay/HUD, etc). Protegida pela
+                                            permissão signature acima, já que a ação não é um
+                                            "protected broadcast" do sistema.
 
         Tudo o resto (GamingOverlayService, OdinHubService) está exportado="false" de propósito:
         são arrancados só de dentro desta app.
@@ -130,6 +146,17 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Quick menu externo (ex. Digitek Launcher) -> ButtonActionHandler.perform(). -->
+        <receiver
+            android:name=".remote.OdinHubControlReceiver"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="com.dfdx047.odinhub.permission.CONTROL">
+            <intent-filter>
+                <action android:name="com.dfdx047.odinhub.action.CONTROL" />
             </intent-filter>
         </receiver>
     </application>
